@@ -24,7 +24,4 @@ Les dossiers sont créés au fur et à mesure, avec leur premier fichier. Les ch
 | `docs/` | La **documentation** du projet. | Schémas d'architecture, captures, notes techniques. |
 | `context/` | Le **contexte du projet** (travail de pilotage, pas du code). | Cadrage, décisions, todo, suivi du mentor, veille. |
 
-À la racine:
-- `CLAUDE.md`: règles de travail avec l'assistant IA.
-- `log_ia.md`: journal de chaque modification faite par l'IA et de son objectif.
-- `.gitignore`: ce qui ne doit jamais partir sur GitHub (`.env`, `.venv/`, `data/raw/`).
+
