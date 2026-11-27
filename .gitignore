@@ -1,0 +1,17 @@
+# Secrets
+.env
+
+# Environnement Python
+.venv/
+__pycache__/
+*.pyc
+
+# Donnees brutes (donnees RH personnelles, jamais sur GitHub)
+data/raw/
+
+# Fichiers temporaires Office
+~$*
+
+# Divers
+.DS_Store
+Thumbs.db
