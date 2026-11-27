@@ -15,3 +15,7 @@ data/raw/
 # Divers
 .DS_Store
 Thumbs.db
+
+claude.md
+log_ia.md
+context/
