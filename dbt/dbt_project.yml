@@ -1,0 +1,8 @@
+name: avantages_sportifs
+version: "1.0.0"
+profile: avantages_sportifs
+
+model-paths: ["models"]
+
+flags:
+  send_anonymous_usage_stats: false
