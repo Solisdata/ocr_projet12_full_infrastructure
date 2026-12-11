@@ -2,12 +2,18 @@ version: 2
 
 # Tables chargees par les scripts Python, avec leurs tests (lancer avant dbt run) :
 #   dotenv run -- dbt test --select "source:*" --project-dir dbt --profiles-dir dbt
+#   dotenv run -- dbt source freshness --project-dir dbt --profiles-dir dbt
 # error : donnees inutilisables, on bloque. warn : on signale, on continue.
 sources:
   - name: raw
     schema: raw
     tables:
       - name: salaries          # scripts/ingest.py
+        config:
+          loaded_at_field: charge_le     # ajoutee par ingest.py
+          freshness:
+            warn_after: {count: 2, period: day}
+            error_after: {count: 7, period: day}
         columns:
           - name: ID salarié
             quote: true
@@ -27,6 +33,11 @@ sources:
                     values: ['Marche/running', 'Vélo/Trottinette/Autres', 'Transports en commun', 'véhicule thermique/électrique']
 
       - name: sportifs          # scripts/ingest.py
+        config:
+          loaded_at_field: charge_le     # ajoutee par ingest.py
+          freshness:
+            warn_after: {count: 2, period: day}
+            error_after: {count: 7, period: day}
         columns:
           - name: ID salarié
             quote: true

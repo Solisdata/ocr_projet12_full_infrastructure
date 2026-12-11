@@ -5,6 +5,7 @@ Lancement depuis la racine du projet : python scripts/ingest.py
 Rejouable : chaque table est videe puis remplie, dans une seule transaction.
 """
 import pandas as pd
+from sqlalchemy import text
 
 from db import RACINE, moteur
 
@@ -29,6 +30,9 @@ def main():
         for table, df in tables.items():
             # delete_rows : vide la table sans la supprimer (dbt pourra en dependre)
             df.to_sql(table, connexion, schema="raw", if_exists="delete_rows", index=False)
+            # date du chargement, remplie par la base : sert au test de fraicheur de dbt
+            connexion.execute(text(
+                f"ALTER TABLE raw.{table} ADD COLUMN IF NOT EXISTS charge_le timestamptz DEFAULT now()"))
             print(f"raw.{table} : {len(df)} lignes")
 
 

@@ -56,7 +56,7 @@ CREATE TABLE ops.quality_results (
     run_id     integer     REFERENCES ops.pipeline_runs (id),  -- vide si test lance a la main
     date_test  timestamptz NOT NULL DEFAULT now(),
     nom_test   text        NOT NULL,
-    statut     text        NOT NULL CHECK (statut IN ('succes', 'echec')),
+    statut     text        NOT NULL CHECK (statut IN ('succes', 'avertissement', 'echec')),
     nb_erreurs integer     NOT NULL DEFAULT 0
 );
 
