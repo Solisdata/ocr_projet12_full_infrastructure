@@ -3,29 +3,69 @@ version: 2
 # Tests apres nettoyage, avant les calculs.
 models:
   - name: stg_salaries
+    description: "Fichier RH avec des noms de colonnes simples et des dates sans heure."
     columns:
       - name: id_salarie
+        description: "Identifiant du salarié (clé de croisement entre les tables)."
         data_tests: [not_null, unique]
       - name: salaire_brut
+        description: "Salaire annuel brut en euros."
         data_tests: [not_null]
+      - name: nom
+        description: "Nom."
+      - name: prenom
+        description: "Prénom."
+      - name: date_naissance
+        description: "Date de naissance."
+      - name: bu
+        description: "Service."
+      - name: date_embauche
+        description: "Date d'entrée."
+      - name: type_contrat
+        description: "Type de contrat."
+      - name: jours_cp
+        description: "Jours de congés payés."
+      - name: adresse_domicile
+        description: "Adresse du domicile."
+      - name: moyen_deplacement
+        description: "Mode déclaré pour venir au travail."
+
   - name: stg_sportifs
+    description: "Sport déclaré par salarié, faute de saisie « Runing » corrigée."
     columns:
       - name: id_salarie
+        description: "Identifiant du salarié (clé de croisement entre les tables)."
         data_tests: [not_null, unique]
       - name: sport
+        description: "Sport déclaré, vide si aucun."
         data_tests:
           # « Runing » doit avoir disparu : ici c'est une erreur
           - accepted_values:
               arguments:
                 values: ['Badminton', 'Basketball', 'Boxe', 'Équitation', 'Escalade', 'Football', 'Judo', 'Natation', 'Randonnée', 'Rugby', 'Running', 'Tennis', 'Tennis de table', 'Triathlon', 'Voile']
   - name: stg_activites
+    description: "Activités avec leur durée."
     columns:
       - name: id
+        description: "Identifiant de l'activité."
         data_tests: [not_null, unique]
       - name: id_salarie
+        description: "Identifiant du salarié (clé de croisement entre les tables)."
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('stg_salaries')
                 field: id_salarie
+      - name: date_debut
+        description: "Début."
+      - name: sport
+        description: "Sport pratiqué."
+      - name: distance_m
+        description: "Distance en mètres, vide si sans objet."
+      - name: date_fin
+        description: "Fin."
+      - name: duree
+        description: "Fin moins début."
+      - name: commentaire
+        description: "Commentaire libre."

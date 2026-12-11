@@ -2,18 +2,54 @@ version: 2
 
 models:
   - name: prime_sportive
+    description: "Droit à la prime et montant, une ligne par salarié, sans nom ni adresse."
     columns:
       - name: id_salarie
+        description: "Identifiant du salarié (clé de croisement entre les tables)."
         data_tests: [not_null, unique]
       - name: montant_prime
+        description: "Salaire brut × taux_prime si éligible, sinon 0. En euros par an."
         data_tests: [not_null]
+      - name: bu
+        description: "Service."
+      - name: salaire_brut
+        description: "Salaire annuel brut en euros."
+      - name: moyen_deplacement
+        description: "Mode déclaré."
+      - name: eligible
+        description: "Vrai si le mode est Marche/running ou Vélo/Trottinette/Autres. La distance n'exclut pas."
+
   - name: jours_bien_etre
+    description: "Droit aux jours bien-être, une ligne par salarié."
     columns:
       - name: id_salarie
+        description: "Identifiant du salarié (clé de croisement entre les tables)."
         data_tests: [not_null, unique]
       - name: nb_jours
+        description: "jours_bien_etre si éligible, sinon 0."
         data_tests: [not_null]
+      - name: bu
+        description: "Service."
+      - name: nb_activites
+        description: "Activités sur les 12 mois précédant la dernière activité connue."
+      - name: eligible
+        description: "Vrai si nb_activites atteint activites_min_bien_etre."
+
   - name: pratique_sportive
+    description: "Pratique par salarié, sport et mois, pour le reporting."
     columns:
       - name: nb_activites
+        description: "Activités de ce sport dans le mois."
         data_tests: [not_null]
+      - name: id_salarie
+        description: "Identifiant du salarié (clé de croisement entre les tables)."
+      - name: bu
+        description: "Service."
+      - name: sport
+        description: "Sport pratiqué."
+      - name: mois
+        description: "Premier jour du mois."
+      - name: distance_km
+        description: "Kilomètres, vide pour les sports sans distance."
+      - name: duree_h
+        description: "Heures, en décimal."

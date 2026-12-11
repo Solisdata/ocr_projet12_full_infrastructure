@@ -9,6 +9,7 @@ sources:
     schema: raw
     tables:
       - name: salaries          # scripts/ingest.py
+        description: "Fichier RH tel que reçu, une ligne par salarié (scripts/ingest.py). Données personnelles."
         config:
           loaded_at_field: charge_le     # ajoutee par ingest.py
           freshness:
@@ -16,23 +17,49 @@ sources:
             error_after: {count: 7, period: day}
         columns:
           - name: ID salarié
+            description: "Identifiant du salarié (clé de croisement entre les tables)."
             quote: true
             data_tests: [not_null, unique]
           - name: Salaire brut
+            description: "Salaire annuel brut en euros."
             quote: true
             data_tests: [not_null]
           - name: Adresse du domicile
+            description: "Adresse postale du salarié."
             quote: true
             data_tests: [not_null]
           - name: Moyen de déplacement
+            description: "Mode déclaré pour venir au travail."
             quote: true
             data_tests:
               - not_null
               - accepted_values:
                   arguments:
                     values: ['Marche/running', 'Vélo/Trottinette/Autres', 'Transports en commun', 'véhicule thermique/électrique']
+          - name: Nom
+            description: "Nom du salarié."
+          - name: Prénom
+            quote: true
+            description: "Prénom du salarié."
+          - name: Date de naissance
+            quote: true
+            description: "Date de naissance."
+          - name: BU
+            description: "Service (business unit)."
+          - name: "Date d'embauche"
+            quote: true
+            description: "Date d'entrée dans l'entreprise."
+          - name: Type de contrat
+            quote: true
+            description: "Type de contrat de travail."
+          - name: Nombre de jours de CP
+            quote: true
+            description: "Jours de congés payés."
+          - name: charge_le
+            description: "Date du chargement, utilisée par le test de fraîcheur."
 
       - name: sportifs          # scripts/ingest.py
+        description: "Fichier sportif tel que reçu, une ligne par salarié."
         config:
           loaded_at_field: charge_le     # ajoutee par ingest.py
           freshness:
@@ -40,6 +67,7 @@ sources:
             error_after: {count: 7, period: day}
         columns:
           - name: ID salarié
+            description: "Identifiant du salarié (clé de croisement entre les tables)."
             quote: true
             data_tests:
               - not_null
@@ -49,6 +77,7 @@ sources:
                     to: source('raw', 'salaries')
                     field: '"ID salarié"'
           - name: Pratique d'un sport
+            description: "Sport déclaré, vide si aucun. Contient la faute « Runing »."
             quote: true
             data_tests:
               # « Runing » n'est pas dans la liste : avertissement, corrige dans stg_sportifs
@@ -57,12 +86,17 @@ sources:
                     severity: warn
                   arguments:
                     values: ['Badminton', 'Basketball', 'Boxe', 'Équitation', 'Escalade', 'Football', 'Judo', 'Natation', 'Randonnée', 'Rugby', 'Running', 'Tennis', 'Tennis de table', 'Triathlon', 'Voile']
+          - name: charge_le
+            description: "Date du chargement, utilisée par le test de fraîcheur."
 
       - name: activites         # scripts/simulate_strava.py
+        description: "Activités sportives SIMULÉES sur 12 mois, au format Strava (scripts/simulate_strava.py)."
         columns:
           - name: id
+            description: "Identifiant de l'activité."
             data_tests: [not_null, unique]
           - name: id_salarie
+            description: "Identifiant du salarié (clé de croisement entre les tables)."
             data_tests:
               - not_null
               - relationships:
@@ -70,15 +104,24 @@ sources:
                     to: source('raw', 'salaries')
                     field: '"ID salarié"'
           - name: type
+            description: "Sport pratiqué."
             data_tests: [not_null]
           - name: date_debut
+            description: "Début de l'activité."
             data_tests: [not_null]
           - name: date_fin
+            description: "Fin de l'activité."
             data_tests: [not_null]
+          - name: distance_m
+            description: "Distance en mètres, vide pour les sports sans distance."
+          - name: commentaire
+            description: "Commentaire libre, souvent vide."
 
       - name: distances         # scripts/api_googlemaps.py
+        description: "Distance domicile-entreprise des trajets sportifs, calculée par Google Maps Routes. Sert de cache."
         columns:
           - name: id_salarie
+            description: "Identifiant du salarié (clé de croisement entre les tables)."
             data_tests:
               - not_null
               - unique
@@ -87,12 +130,27 @@ sources:
                     to: source('raw', 'salaries')
                     field: '"ID salarié"'
           - name: distance_m
+            description: "Distance en mètres, vide si aucun itinéraire."
             data_tests:
               - not_null:
                   config:
                     severity: warn   # adresse sans itineraire : a verifier
+          - name: adresse
+            description: "Adresse envoyée à Google, sans nom ni identifiant."
+          - name: mode
+            description: "WALK (marche) ou BICYCLE (vélo)."
+          - name: date_appel
+            description: "Date de l'appel à Google."
 
   - name: ops                   # database/init.sql
     schema: ops
     tables:
       - name: parametres
+        description: "Règles métier modifiables sans toucher au code."
+        columns:
+          - name: nom
+            description: "Nom du paramètre."
+          - name: valeur
+            description: "Valeur numérique."
+          - name: description
+            description: "Rôle du paramètre."
