@@ -91,3 +91,8 @@ sources:
               - not_null:
                   config:
                     severity: warn   # adresse sans itineraire : a verifier
+
+  - name: ops                   # database/init.sql
+    schema: ops
+    tables:
+      - name: parametres
