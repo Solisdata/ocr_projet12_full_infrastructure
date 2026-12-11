@@ -1,9 +1,82 @@
 version: 2
 
-# Tables chargees par scripts/ingest.py
+# Tables chargees par les scripts Python, avec leurs tests (lancer avant dbt run) :
+#   dotenv run -- dbt test --select "source:*" --project-dir dbt --profiles-dir dbt
+# error : donnees inutilisables, on bloque. warn : on signale, on continue.
 sources:
   - name: raw
     schema: raw
     tables:
-      - name: salaries
-      - name: sportifs
+      - name: salaries          # scripts/ingest.py
+        columns:
+          - name: ID salarié
+            quote: true
+            data_tests: [not_null, unique]
+          - name: Salaire brut
+            quote: true
+            data_tests: [not_null]
+          - name: Adresse du domicile
+            quote: true
+            data_tests: [not_null]
+          - name: Moyen de déplacement
+            quote: true
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ['Marche/running', 'Vélo/Trottinette/Autres', 'Transports en commun', 'véhicule thermique/électrique']
+
+      - name: sportifs          # scripts/ingest.py
+        columns:
+          - name: ID salarié
+            quote: true
+            data_tests:
+              - not_null
+              - unique
+              - relationships:
+                  arguments:
+                    to: source('raw', 'salaries')
+                    field: '"ID salarié"'
+          - name: Pratique d'un sport
+            quote: true
+            data_tests:
+              # « Runing » n'est pas dans la liste : avertissement, corrige dans stg_sportifs
+              - accepted_values:
+                  config:
+                    severity: warn
+                  arguments:
+                    values: ['Badminton', 'Basketball', 'Boxe', 'Équitation', 'Escalade', 'Football', 'Judo', 'Natation', 'Randonnée', 'Rugby', 'Running', 'Tennis', 'Tennis de table', 'Triathlon', 'Voile']
+
+      - name: activites         # scripts/simulate_strava.py
+        columns:
+          - name: id
+            data_tests: [not_null, unique]
+          - name: id_salarie
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('raw', 'salaries')
+                    field: '"ID salarié"'
+          - name: type
+            data_tests: [not_null]
+          - name: date_debut
+            data_tests: [not_null]
+          - name: date_fin
+            data_tests: [not_null]
+
+      - name: distances         # scripts/api_googlemaps.py
+        columns:
+          - name: id_salarie
+            data_tests:
+              - not_null
+              - unique
+              - relationships:
+                  arguments:
+                    to: source('raw', 'salaries')
+                    field: '"ID salarié"'
+          - name: distance_m
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn   # adresse sans itineraire : a verifier

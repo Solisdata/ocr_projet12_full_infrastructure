@@ -19,7 +19,6 @@ Les dossiers sont créés au fur et à mesure, avec leur premier fichier. Les ch
 | `scripts/` | Les **scripts Python** du pipeline. | Ingestion des fichiers, simulation des activités Strava, contrôle des trajets Google Maps, messages Slack, journalisation des exécutions (phases 3, 4, 5, 9, 10). |
 | `dags/` | Les **DAG** Airflow. Un DAG est un enchaînement d'étapes dans un ordre fixe, sans retour en arrière. | Le pipeline complet: nettoyage, simulation, trajets, tests, dbt, journalisation (phase 8). |
 | `dbt/` | Le projet **dbt**: transformations SQL et calcul des avantages, relancés à chaque exécution. | Nettoyage (`staging`) et modèles `marts` (éligibilité à la prime, coût, jours bien-être, pratique sportive) et leurs tests (phases 3 et 7). |
-| `gx/` | Les tests de qualité des sources (**Great Expectations**). | Les règles qui vérifient les données chargées dans `raw`: ID unique, salaire positif, sports connus, dates valides (phase 6). |
 | `powerbi/` | Le **reporting** Power BI. | Le fichier `.pbix` (phase 11). |
 | `docs/` | La **documentation** du projet. | Schémas d'architecture, captures, notes techniques. |
 | `context/` | Le **contexte du projet** (travail de pilotage, pas du code). | Cadrage, décisions, todo, suivi du mentor, veille. |
