@@ -1,0 +1,9 @@
+version: 2
+
+# Tables chargees par scripts/ingest.py
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: salaries
+      - name: sportifs
