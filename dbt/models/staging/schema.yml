@@ -1,0 +1,31 @@
+version: 2
+
+# Tests apres nettoyage, avant les calculs.
+models:
+  - name: stg_salaries
+    columns:
+      - name: id_salarie
+        data_tests: [not_null, unique]
+      - name: salaire_brut
+        data_tests: [not_null]
+  - name: stg_sportifs
+    columns:
+      - name: id_salarie
+        data_tests: [not_null, unique]
+      - name: sport
+        data_tests:
+          # « Runing » doit avoir disparu : ici c'est une erreur
+          - accepted_values:
+              arguments:
+                values: ['Badminton', 'Basketball', 'Boxe', 'Équitation', 'Escalade', 'Football', 'Judo', 'Natation', 'Randonnée', 'Rugby', 'Running', 'Tennis', 'Tennis de table', 'Triathlon', 'Voile']
+  - name: stg_activites
+    columns:
+      - name: id
+        data_tests: [not_null, unique]
+      - name: id_salarie
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_salaries')
+                field: id_salarie

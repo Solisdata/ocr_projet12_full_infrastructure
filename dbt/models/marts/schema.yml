@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: prime_sportive
+    columns:
+      - name: id_salarie
+        data_tests: [not_null, unique]
+      - name: montant_prime
+        data_tests: [not_null]
+  - name: jours_bien_etre
+    columns:
+      - name: id_salarie
+        data_tests: [not_null, unique]
+      - name: nb_jours
+        data_tests: [not_null]
+  - name: pratique_sportive
+    columns:
+      - name: nb_activites
+        data_tests: [not_null]

@@ -1,6 +1,7 @@
-"""Lance les tests des sources et la fraicheur (dbt), puis enregistre les resultats.
+"""Construit les tables avec leurs tests (dbt build), verifie la fraicheur, enregistre les resultats.
 
 Lancement depuis la racine du projet : python scripts/run_tests.py
+dbt build suit l'ordre des dependances : une erreur sur une source empeche les calculs qui en dependent.
 Ecrit une ligne par controle dans ops.quality_results : succes, avertissement ou echec.
 Code de sortie 1 si au moins un echec (Airflow arretera la suite).
 """
@@ -33,7 +34,10 @@ def dbt(*commande, resultats):
 def main():
     load_dotenv(RACINE / ".env")  # dbt herite de ces variables
     lignes = []
-    for r in dbt("test", "--select", "source:*", resultats="run_results.json"):
+    for r in dbt("build", resultats="run_results.json"):
+        # un modele reussi n'est pas un controle ; "skipped" n'a pas ete execute
+        if r["status"] in ("success", "skipped"):
+            continue
         statut = STATUTS.get(r["status"], "echec")
         # failures est vide si le test n'a pas pu s'executer
         erreurs = r["failures"] if r["failures"] is not None else 1

@@ -6,3 +6,8 @@ model-paths: ["models"]
 
 flags:
   send_anonymous_usage_stats: false
+models:
+  avantages_sportifs:
+    marts:
+      +schema: marts          # lu par Power BI (role reporting)
+      +materialized: table
