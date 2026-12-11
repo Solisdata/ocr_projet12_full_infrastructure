@@ -6,3 +6,5 @@ requests==2.34.2
 SQLAlchemy==2.1.9
 dbt-core==1.12.8
 dbt-postgres==1.11.0
+googlemaps==4.10.0
+truststore==0.10.5
