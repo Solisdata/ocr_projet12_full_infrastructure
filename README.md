@@ -12,15 +12,14 @@ Les taux et les seuils sont des **paramètres modifiables en base**, et le pipel
 1. [Résultats](#résultats)
 2. [Architecture](#architecture)
 3. [Déroulement du pipeline](#déroulement-du-pipeline)
-4. [Données et lignage](#données-et-lignage)
-5. [Règles métier](#règles-métier)
-6. [Qualité des données](#qualité-des-données)
-7. [Sécurité](#sécurité)
-8. [Installation](#installation)
-9. [Utilisation](#utilisation)
-10. [Structure du dépôt](#structure-du-dépôt)
-11. [Choix techniques](#choix-techniques)
-12. [Avancement et limites](#avancement-et-limites)
+4. [Règles métier](#règles-métier)
+5. [Qualité des données](#qualité-des-données)
+6. [Sécurité](#sécurité)
+7. [Installation](#installation)
+8. [Utilisation](#utilisation)
+9. [Structure du dépôt](#structure-du-dépôt)
+10. [Choix techniques](#choix-techniques)
+11. [Limites du POC](#limites-du-poc)
 
 ## Résultats
 
@@ -33,7 +32,7 @@ Les taux et les seuils sont des **paramètres modifiables en base**, et le pipel
 
 ## Architecture
 
-Trait plein : construit. Pointillés : prévu.
+Architecture cible. L'état de chaque brique est indiqué sous le schéma.
 
 ```mermaid
 flowchart LR
@@ -68,11 +67,11 @@ flowchart LR
     STG -->|dbt| MARTS
     OPS -->|paramètres| MARTS
 
-    MARTS -.-> PBI["Power BI"]
-    RAW -.->|nouvelle activité| SLACK["Slack<br/>#activites"]
-    OPS -.->|échec| ALERT["Slack<br/>#alertes-pipeline"]
-    AIR["Airflow dans Docker"] -.->|orchestre| PY
-    AIR -.->|orchestre| PG
+    MARTS --> PBI["Power BI"]
+    RAW -->|nouvelle activité| SLACK["Slack<br/>#activites"]
+    OPS -->|échec| ALERT["Slack<br/>#alertes-pipeline"]
+    AIR["Airflow dans Docker"] -->|orchestre| PY
+    AIR -->|orchestre| PG
 ```
 
 | Brique | Rôle | État |
@@ -88,33 +87,6 @@ flowchart LR
 
 Aujourd'hui les scripts se lancent à la main, dans cet ordre.
 
-```mermaid
-sequenceDiagram
-    actor U as Utilisateur
-    participant I as ingest.py
-    participant S as simulate_strava.py
-    participant G as api_googlemaps.py
-    participant T as run_tests.py
-    participant DB as PostgreSQL
-    participant M as Google Maps
-
-    U->>I: 1. charger les fichiers
-    I->>DB: raw.salaries, raw.sportifs
-    U->>S: 2. simuler 12 mois
-    S->>DB: lit les sportifs, écrit raw.activites
-    U->>G: 3. calculer les distances
-    G->>DB: lit les adresses
-    loop trajets sportifs nouveaux ou modifiés
-        G->>M: adresse seule
-        M-->>G: distance
-        G->>DB: raw.distances
-    end
-    U->>T: 4. tester et calculer
-    T->>DB: dbt build puis fraîcheur
-    T->>DB: ops.quality_results
-    T-->>U: code 1 si un échec
-```
-
 Chaque étape peut être **rejouée sans doublon** :
 
 | Étape | Au rejeu |
@@ -124,120 +96,29 @@ Chaque étape peut être **rejouée sans doublon** :
 | Distances | nouvel appel seulement si le salarié, l'adresse ou le mode est nouveau |
 | Calculs | tables `marts` reconstruites |
 
-## Données et lignage
-
-```mermaid
-flowchart LR
-    subgraph RAW["raw : tel que reçu"]
-        r1["salaries"]
-        r2["sportifs"]
-        r3["activites"]
-        r4["distances"]
-    end
-    subgraph STG["staging : nettoyé (vues)"]
-        s1["stg_salaries"]
-        s2["stg_sportifs"]
-        s3["stg_activites"]
-    end
-    subgraph MARTS["marts : résultats (tables)"]
-        m1["prime_sportive"]
-        m2["jours_bien_etre"]
-        m3["pratique_sportive"]
-    end
-    P["ops.parametres"]
-
-    r1 --> s1
-    r2 --> s2
-    r3 --> s3
-    s2 -.->|"liste des sportifs"| r3
-    s1 -.->|"adresses"| r4
-    s1 --> m1
-    P --> m1
-    s1 --> m2
-    s3 --> m2
-    P --> m2
-    s1 --> m3
-    s3 --> m3
-    r4 --> c{{"test coherence_trajet"}}
-    r1 --> c
-    P --> c
-```
-
-### Modèle de données
-
-```mermaid
-erDiagram
-    SALARIE ||--|| SPORTIF : "pratique"
-    SALARIE ||--o{ ACTIVITE : "réalise"
-    SALARIE ||--o| DISTANCE : "habite à"
-    SALARIE ||--|| PRIME : "reçoit"
-    SALARIE ||--|| JOURS_BIEN_ETRE : "obtient"
-
-    SALARIE {
-        int id_salarie PK
-        string bu
-        numeric salaire_brut
-        string adresse_domicile
-        string moyen_deplacement
-    }
-    SPORTIF {
-        int id_salarie PK
-        string sport
-    }
-    ACTIVITE {
-        int id PK
-        int id_salarie FK
-        timestamp date_debut
-        string sport
-        int distance_m
-        timestamp date_fin
-        string commentaire
-    }
-    DISTANCE {
-        int id_salarie PK
-        string adresse
-        string mode
-        int distance_m
-    }
-    PRIME {
-        int id_salarie PK
-        boolean eligible
-        numeric montant_prime
-    }
-    JOURS_BIEN_ETRE {
-        int id_salarie PK
-        int nb_activites
-        boolean eligible
-        int nb_jours
-    }
-```
-
 ## Règles métier
 
 Les deux avantages sont **indépendants**.
 
-### Prime sportive
+**Prime sportive**
 
 ```mermaid
-flowchart TD
-    A["Salarié"] --> B{"Mode déclaré :<br/>marche, course, vélo,<br/>trottinette, autres ?"}
-    B -->|non| C["Prime = 0"]
-    B -->|oui| D["Prime = salaire brut × taux_prime"]
-    D --> E{"Distance au-dessus<br/>du seuil du mode ?"}
-    E -->|non| F["Rien à signaler"]
-    E -->|oui| G["Avertissement aux RH<br/>la prime reste versée"]
+flowchart LR
+    A{"Trajet<br/>sportif ?"} -->|oui| B["salaire × taux_prime"]
+    A -->|non| C["0 €"]
+    B --> D{"Distance<br/>crédible ?"}
+    D -->|non| E["Avertissement RH<br/>prime maintenue"]
 ```
 
-### Jours bien-être
+**Jours bien-être**
 
 ```mermaid
-flowchart TD
-    A["Activités du salarié<br/>sur 12 mois glissants"] --> B{"Au moins<br/>activites_min_bien_etre ?"}
-    B -->|oui| C["jours_bien_etre accordés"]
-    B -->|non| D["0 jour"]
+flowchart LR
+    A{"15 activités<br/>sur 12 mois ?"} -->|oui| B["5 jours"]
+    A -->|non| C["0 jour"]
 ```
 
-« L'année » : les 12 mois qui précèdent la dernière activité connue. Les mêmes données donnent ainsi les mêmes résultats.
+« L'année » : les 12 mois qui précèdent la dernière activité connue.
 
 ### Paramètres (`ops.parametres`)
 
@@ -279,30 +160,11 @@ flowchart LR
 
 Résultat actuel : 47 succès, 1 avertissement (la faute de saisie « Runing », corrigée en `staging`).
 
-### Gestion des erreurs visée avec Airflow (prévu)
-
-```mermaid
-flowchart TD
-    A["Tâche Airflow"] --> B{"Succès ?"}
-    B -->|oui| C["Étape suivante"]
-    B -->|non| D{"Panne passagère ?"}
-    D -->|oui| E["Relance"]
-    E --> A
-    D -->|non| F["Alerte Slack<br/>et trace en base"]
-```
-
 ## Sécurité
 
 Les données RH sont personnelles.
 
-```mermaid
-flowchart LR
-    ADM["postgres<br/>administrateur"] -->|"crée, modifie les paramètres"| DB[("avantages_sportifs")]
-    PIP["pipeline<br/>Python et dbt"] -->|"écrit"| W["raw, staging, marts"]
-    PIP -->|"lit"| PAR["ops.parametres"]
-    PIP -->|"écrit"| SUI["ops : suivi"]
-    REP["reporting<br/>Power BI"] -->|"lit seulement"| M["marts"]
-```
+Trois comptes : `postgres` administre, `pipeline` écrit les données et lit les paramètres, `reporting` ne lit que `marts`.
 
 - `marts` ne contient **ni nom ni adresse**.
 - Les mots de passe et la clé Google sont dans `.env`, **jamais versionné**. Les fichiers RH (`data/raw/`) non plus.
@@ -404,17 +266,7 @@ UPDATE ops.parametres SET valeur = 0.06 WHERE nom = 'taux_prime';
 | Distances | Routes API, résultat gardé en base | recalcul à chaque lancement | coût, et panne de l'API sans effet sur l'existant |
 | Orchestration (prévu) | Airflow | Kestra | découvrir un outil répandu |
 
-## Avancement et limites
-
-```mermaid
-flowchart LR
-    A["Base"]:::fait --> B["Ingestion"]:::fait --> C["Simulation"]:::fait --> D["Trajets"]:::fait --> E["Tests et marts"]:::fait
-    E --> F["Airflow"]:::prevu --> G["Slack et monitoring"]:::prevu --> H["Démo en direct"]:::prevu --> I["Power BI"]:::prevu
-    classDef fait fill:#c8e6c9,stroke:#2e7d32,color:#000
-    classDef prevu fill:#f5f5f5,stroke:#999999,color:#555,stroke-dasharray:4 3
-```
-
-Limites du POC :
+## Limites du POC
 
 - Les activités sont **simulées** : le nombre d'éligibles aux jours bien-être dépend des hypothèses du simulateur (3 à 100 activités par sportif).
 - La prime porte sur le salaire annuel complet, sans prorata à la date d'embauche.
